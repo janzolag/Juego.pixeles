@@ -1,0 +1,671 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Make Planet Great Again</title>
+<meta name="description" content="Juego satírico de Economía Política I: ¿qué pasa si el sistema capitalista colapsa o llega a su límite?">
+<meta name="theme-color" content="#120c1c">
+<style>
+:root{
+  --bg:#120c1c; --panel:#1f1734; --panel2:#2a2046; --ink:#f6f0e0; --dim:#b9aed0;
+  --accent:#ffd23f; --bad:#ff4d5e; --line:#f6f0e0;
+}
+*{box-sizing:border-box}
+html,body{margin:0;background:var(--bg);color:var(--ink);
+  font-family:"Courier New",ui-monospace,Menlo,Consolas,monospace;-webkit-tap-highlight-color:transparent}
+body{min-height:100vh;min-height:100dvh;display:flex;justify-content:center}
+#app{width:100%;max-width:820px;padding:8px 12px 16px;display:flex;flex-direction:column;gap:8px}
+header{display:flex;align-items:center;gap:10px}
+header h1{font-size:14px;margin:0;letter-spacing:1px;color:var(--accent);text-shadow:2px 2px 0 #b3261e;flex:1;line-height:1.1}
+#mute{font:inherit;font-size:18px;background:var(--panel2);color:var(--ink);border:3px solid var(--line);
+  width:44px;height:40px;cursor:pointer;box-shadow:3px 3px 0 #000}
+#free{display:flex;align-items:center;gap:8px;font-size:12px;font-weight:bold}
+#free .lab{white-space:nowrap}
+#freeTrack{flex:1;height:12px;border:2px solid var(--line);background:#000;position:relative}
+#freeFill{height:100%;background:repeating-linear-gradient(90deg,#9be7ff 0 6px,#5cb8e6 6px 8px);transition:width .8s steps(10)}
+#freeVal{min-width:44px;text-align:right}
+#bars{display:grid;grid-template-columns:repeat(4,1fr);gap:6px 10px}
+.bar{font-size:12px;font-weight:bold;position:relative}
+.bar .top{display:flex;justify-content:space-between;gap:4px;margin-bottom:2px}
+.bar .track{height:12px;border:2px solid var(--line);background:#000;position:relative;overflow:visible}
+.bar .fill{height:100%;transition:width .7s steps(12)}
+.bar.low .track{animation:blink .5s steps(2) infinite}
+.bar.over .fill{box-shadow:0 0 10px var(--accent)}
+.delta{position:absolute;right:0;top:-6px;font-size:14px;font-weight:bold;pointer-events:none;animation:float 1.3s ease-out forwards}
+@keyframes float{from{opacity:1;transform:translateY(0)}to{opacity:0;transform:translateY(-22px)}}
+@keyframes blink{50%{border-color:var(--bad)}}
+#stage{position:relative;width:min(100%,calc(54vh*1.5));width:min(100%,calc(54dvh*1.5));margin:0 auto;
+  border:4px solid var(--line);box-shadow:6px 6px 0 #000;background:#000}
+#cv{display:block;width:100%;height:auto;aspect-ratio:3/2;image-rendering:pixelated;image-rendering:crisp-edges}
+#card{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;
+  padding:12px;background:rgba(18,12,28,.78);opacity:0;pointer-events:none;transition:opacity .35s}
+#card.on{opacity:1}
+#card .k{font-size:12px;letter-spacing:3px;color:var(--dim)}
+#card h2{margin:6px 0;font-size:clamp(18px,4.6vw,30px);color:var(--accent);text-shadow:3px 3px 0 #b3261e;line-height:1.15}
+#card p{margin:0;font-size:clamp(13px,3.2vw,17px);max-width:30ch}
+#card.go h2{color:var(--bad);text-shadow:3px 3px 0 #000;font-size:clamp(30px,9vw,56px);animation:blink2 .8s steps(2) infinite}
+@keyframes blink2{50%{opacity:.35}}
+#toast{position:absolute;left:8px;right:8px;top:8px;background:var(--bad);color:#fff;border:3px solid #000;
+  padding:8px 10px;font-size:14px;font-weight:bold;text-align:center;opacity:0;visibility:hidden;transform:translateY(-8px);transition:opacity .2s,transform .2s,visibility .2s;pointer-events:none}
+#toast.on{opacity:1;visibility:visible;transform:none}
+#dialog{background:var(--panel);border:4px solid var(--line);box-shadow:6px 6px 0 #000;padding:10px 12px 12px;position:relative;cursor:default}
+#speaker{position:absolute;top:-14px;left:10px;background:#ff8a1e;color:#1a0f00;border:3px solid var(--line);
+  font-size:12px;font-weight:bold;padding:2px 8px;letter-spacing:1px}
+#text{margin:8px 0 6px;font-size:16px;line-height:1.4;min-height:3.9em;font-weight:bold}
+#note{margin:0 0 8px;font-size:13px;line-height:1.4;color:var(--dim);min-height:0}
+#note:empty{display:none}
+#choices{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+#choices.one{grid-template-columns:1fr}
+.opt{font:inherit;font-size:15px;font-weight:bold;text-align:left;color:var(--ink);background:var(--panel2);
+  border:3px solid var(--line);box-shadow:4px 4px 0 #000;padding:10px 10px;cursor:pointer;display:flex;gap:8px;align-items:center;
+  transition:transform .08s,background .2s,opacity .3s}
+.opt:hover:not(:disabled),.opt:focus-visible{background:#3b2d63;transform:translate(-1px,-1px);box-shadow:5px 5px 0 #000;outline:none}
+.opt:active:not(:disabled){transform:translate(3px,3px);box-shadow:1px 1px 0 #000}
+.opt .n{display:inline-block;min-width:22px;height:22px;line-height:18px;text-align:center;border:2px solid var(--dim);color:var(--dim);font-size:12px}
+.opt .e{font-size:20px}
+.opt.go{justify-content:center;background:#b3261e;font-size:18px;letter-spacing:1px}
+.opt.go:hover{background:#d2362c}
+.opt.locked{border-style:dashed;color:var(--dim);background:transparent}
+.opt.picked{background:var(--accent);color:#1a0f00}
+.opt.faded{opacity:.3}
+.opt:disabled{cursor:default}
+.shake{animation:shake .4s}
+@keyframes shake{20%{transform:translateX(-6px)}40%{transform:translateX(6px)}60%{transform:translateX(-4px)}80%{transform:translateX(4px)}}
+#end{position:fixed;inset:0;background:rgba(10,6,16,.97);overflow-y:auto;z-index:10;padding:16px 12px 40px}
+#end[hidden]{display:none}
+.endIn{max-width:720px;margin:0 auto;line-height:1.5;font-size:15px}
+.endIn h2{font-size:clamp(34px,10vw,64px);color:var(--bad);text-shadow:4px 4px 0 #000;margin:8px 0 0;text-align:center}
+.endIn .big{text-align:center;font-size:clamp(16px,4vw,22px);font-weight:bold;color:var(--accent);margin:4px 0 16px}
+.endIn h3{color:var(--accent);font-size:17px;margin:22px 0 8px;border-bottom:3px solid var(--accent);padding-bottom:4px}
+#route{display:flex;flex-wrap:wrap;gap:6px;padding:0;margin:0;list-style:none}
+#route li{background:var(--panel2);border:2px solid var(--line);padding:4px 8px;font-size:13px;font-weight:bold}
+#graph{width:100%;height:auto;display:block;margin:14px 0 6px;border:3px solid var(--line);background:#0b0712}
+.same{padding-left:20px;margin:0}
+.same li{margin-bottom:6px}
+.answer{background:var(--panel);border:3px solid var(--accent);padding:12px;font-size:16px}
+blockquote{margin:12px 0;padding:10px 12px;border-left:6px solid var(--bad);background:var(--panel)}
+blockquote cite{display:block;margin-top:4px;font-size:13px;color:var(--dim);font-style:normal}
+details{margin-top:18px;font-size:13px;color:var(--dim)}
+summary{cursor:pointer;font-weight:bold;color:var(--ink)}
+.endIn .opt{margin:24px auto 0;justify-content:center}
+.small{font-size:12px;color:var(--dim);text-align:center;margin-top:18px}
+@media (max-width:560px){
+  #bars{grid-template-columns:1fr 1fr;gap:4px 10px}
+  .bar{font-size:11px}
+  #free{font-size:11px}
+  #choices{grid-template-columns:1fr}
+  #text{font-size:15px}
+  .opt{font-size:14px;padding:9px}
+  header h1{font-size:12px}
+}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<div id="app">
+  <header>
+    <h1>MAKE PLANET<br>GREAT AGAIN</h1>
+    <div id="free" style="flex:2">
+      <span class="lab">LIBRE ELECCIÓN</span>
+      <div id="freeTrack"><div id="freeFill" style="width:100%"></div></div>
+      <span id="freeVal">100%</span>
+    </div>
+    <button id="mute" aria-label="Silenciar o activar el sonido" title="Sonido">🔊</button>
+  </header>
+  <div id="bars"></div>
+  <div id="stage">
+    <canvas id="cv" width="240" height="160" aria-label="Escena del juego en pixel art"></canvas>
+    <div id="card"><div class="k"></div><h2></h2><p></p></div>
+    <div id="toast" role="status"></div>
+  </div>
+  <div id="dialog">
+    <div id="speaker">PREGUNTA</div>
+    <p id="text" aria-live="polite"></p>
+    <p id="note"></p>
+    <div id="choices"></div>
+  </div>
+</div>
+
+<div id="end" hidden>
+  <div class="endIn">
+    <h2>GAME OVER</h2>
+    <p class="big">Acumulación infinita en un planeta finito.</p>
+    <h3>Tu ruta</h3>
+    <ol id="route"></ol>
+    <canvas id="graph" width="560" height="250"></canvas>
+    <p>Había <b>243 rutas posibles</b> (3 opciones × 5 escenas). Tomaste una. Las otras 242 terminan exactamente aquí. Tu libre elección llegó a <b>0&nbsp;%</b>: podías elegir <i>cómo</i> salvar la ganancia, pero nunca <i>si</i> salvarla.</p>
+    <h3>Todas las rutas eran la misma</h3>
+    <ul class="same">
+      <li><b>Edén S.A.:</b> con parque, soya o NFT, la naturaleza siempre terminó convertida en mercancía.</li>
+      <li><b>La tasa de ganancia:</b> robots, salarios bajos o fábricas en otro país solo aplazaron la caída de la ganancia.</li>
+      <li><b>Capitalismo verde™:</b> el problema ecológico se volvió un negocio más, y el consumo siguió creciendo.</li>
+      <li><b>La deuda es bella:</b> la crisis pasó a la deuda, al Estado y al trabajo de cuidado no pagado.</li>
+      <li><b>Reelección:</b> el castigo se aplazó hasta después de votar, o hasta otro planeta.</li>
+    </ul>
+    <h3>¿Qué pasa si el sistema capitalista colapsa o llega a su límite?</h3>
+    <div class="answer">Que no se detiene: <b>mueve el límite</b>. Lo empuja hacia la naturaleza, los salarios, otros países, la deuda, los cuidados, el futuro y hasta otros planetas. Cada «solución» aplaza la crisis y la hace más grande. Por eso no había una opción buena en el menú: el límite no es una mala decisión, es la lógica de la acumulación. Mientras la ganancia sea el objetivo, el colapso es el destino. La salida no estaba en el menú: era cambiar el menú.</div>
+    <h3>Marx ya lo había dicho</h3>
+    <blockquote>«La producción capitalista solo desarrolla la técnica y la combinación del proceso social de producción socavando al mismo tiempo las dos fuentes originales de toda riqueza: la tierra y el trabajador.»<cite>Marx, El Capital, t. I, cap. XIII</cite></blockquote>
+    <blockquote>«La verdadera barrera de la producción capitalista es el propio capital.»<cite>Marx, El Capital, t. III, cap. XV</cite></blockquote>
+    <blockquote>«¡Après moi le déluge! [¡Después de mí, el diluvio!] es la divisa de todo capitalista y de toda nación capitalista.»<cite>Marx, El Capital, t. I, cap. VIII</cite></blockquote>
+    <blockquote>«Todo lo sólido se desvanece en el aire.»<cite>Marx y Engels, Manifiesto del Partido Comunista (1848)</cite></blockquote>
+    <details>
+      <summary>Bibliografía del juego</summary>
+      <ul>
+        <li>Marx, K. <i>El Capital</i>, t. I (caps. VIII y XIII) y t. III (caps. XIII a XV y XLVII).</li>
+        <li>Foster, J. B. (2000). <i>La ecología de Marx</i> (la fractura metabólica).</li>
+        <li>Sweezy, P. <i>Teoría del desarrollo capitalista</i>.</li>
+        <li>Schumpeter, J. (1942). <i>Capitalismo, socialismo y democracia</i>.</li>
+        <li>Jevons, W. S. (1865). <i>The Coal Question</i>.</li>
+        <li>Hickel, J. (2022). Crítica del crecimiento verde y del desacople.</li>
+        <li>Max-Neef, M. (1986). <i>Desarrollo a escala humana</i>.</li>
+        <li>Minsky, H. La hipótesis de la inestabilidad financiera.</li>
+        <li>Fraser, N. (2016). Las contradicciones del capital y los cuidados.</li>
+        <li>Mezzadri, A. Reproducción social y valor.</li>
+        <li>Nordhaus, W. (1975). The Political Business Cycle.</li>
+        <li>Alesina, A. (1987). Macroeconomic Policy in a Two-Party System as a Repeated Game.</li>
+        <li>Harvey, D. El «arreglo espacial» del capital.</li>
+      </ul>
+    </details>
+    <button class="opt go" id="again">↻ Jugar otra vez (spoiler: igual)</button>
+    <p class="small">Sátira política con fines académicos · Economía Política I · UNAL.<br>Caricatura de un personaje público: sus frases aquí son ficción.</p>
+  </div>
+</div>
+
+<script>
+"use strict";
+/* ================= CONTENIDO ================= */
+const SCENES = [
+ { title:"El jardín del Edén S.A.", sign:["EDEN S.A.","ENTRADA $99"],
+   intro:"¡Miren este planeta! Tremendo. Bosques, ríos, pajaritos... y NADIE les está sacando plata. Very sad. ¡Los árboles son gratis! Por eso hay que cobrarles.",
+   opts:[
+    {id:"parque",e:"🎟️",label:"Parque natural con boleta",d:[-18,-4,18,-4],
+     say:"¡Entrada VIP al amanecer! Los pájaros cantan en horario premium. Los campesinos de aquí ahora pagan por ver su propio río. ¡Beautiful!",
+     note:"Marx: al volver mercancía la naturaleza se rompe el intercambio entre sociedad y tierra, una «fractura irreparable» en el metabolismo social (El Capital, t. III, cap. 47)."},
+    {id:"soya",e:"🌱",label:"Monocultivo de soya",d:[-26,-8,20,-4],
+     say:"¡Soya hasta el horizonte! El suelo se agota, pero ese es problema del suelo. Tremendous yields. El río ya no corre, pero los precios sí.",
+     note:"Fractura metabólica: el monocultivo saca nutrientes del suelo y no los devuelve. Marx lo vio en la agricultura del siglo XIX (El Capital, t. I, cap. XIII)."},
+    {id:"nft",e:"🖼️",label:"Bosque de NFTs",d:[-22,-4,19,-6],
+     say:"Talamos el bosque de verdad y vendemos fotos del bosque. Cada árbol es único e irrepetible... como el JPG. ¡Ya no existe el original, eso lo hace más valioso!",
+     note:"Cambia el envoltorio, no la lógica: la naturaleza solo vale si se puede vender. Valor de cambio por encima del valor de uso."}
+   ]},
+ { title:"La tasa de ganancia se está cayendo, very sad", sign:["GANANCIA","-3% SAD!"],
+   intro:"Malas noticias, folks. Metimos tanta plata en máquinas que la ganancia por cada dólar invertido está bajando. Nadie había visto algo así. Bueno, Marx en 1867. Pero Marx no cuenta.",
+   opts:[
+    {id:"robots",e:"🤖",label:"Contratar robots",d:[-12,-22,18,-8],
+     say:"¡Robots! No duermen, no hacen huelga, no piden vacaciones. Tampoco compran nada... Espera, ¿y quién va a comprar lo que fabricamos?",
+     note:"Más máquinas frente a trabajo vivo: sube la composición orgánica del capital y la tasa de ganancia cae aún más, porque solo el trabajo crea plusvalor (El Capital, t. III, cap. XIII)."},
+    {id:"salarios",e:"📉",label:"Bajar los salarios",d:[-8,-26,20,-12],
+     say:"Trabajan más y cobran menos. Se llama eficiencia. Ellos lo llaman «no llegar a fin de mes». Losers. ¡Y luego dicen que no consumen!",
+     note:"Bajar el salario es una «causa contrarrestante» de la ley (El Capital, t. III, cap. XIV). Sweezy: estas causas aplazan la crisis, no la eliminan."},
+    {id:"barco",e:"🚢",label:"Mudar la fábrica a otro país",d:[-14,-20,19,-10],
+     say:"¡Producimos donde el salario es bajito y las leyes ambientales más bajitas! Y después culpamos a ese país. Genius. Total genius.",
+     note:"El comercio exterior y la sobrepoblación relativa también contrarrestan la caída de la ganancia (t. III, cap. XIV). La crisis no se resuelve: se exporta."}
+   ]},
+ { title:"Capitalismo verde™", sign:["100% VERDE","(TM)"],
+   intro:"Los científicos dicen que el planeta se calienta. Okey. ¿Y si lo calentamos... de forma sostenible? Pinten todo de verde, folks. El verde vende muchísimo.",
+   opts:[
+    {id:"bonos",e:"🧾",label:"Bonos de carbono",d:[-16,-6,18,-6],
+     say:"Una empresa contamina y otra siembra un arbolito en un PowerPoint. ¡Cero neto! Las emisiones siguen igual, pero ahora vienen con certificado.",
+     note:"El problema ecológico se vuelve otra mercancía. Hickel (2022): no hay evidencia de un desacople absoluto entre crecimiento y emisiones a la velocidad necesaria."},
+    {id:"autos",e:"🚗",label:"Carros eléctricos para todos",d:[-20,-8,20,-4],
+     say:"¡Un carro eléctrico para cada persona! Y dos para mí. Solo necesitamos litio, cobre y un par de salares andinos. Detalles.",
+     note:"Paradoja de Jevons (1865): la eficiencia abarata el uso y termina aumentando el consumo total. La extracción se muda al Sur global."},
+    {id:"startup",e:"🦄",label:"Una startup que salva el mundo",d:[-14,-10,22,-6],
+     say:"Una app que siembra un árbol cada vez que compras algo. ¡Entre más compras, más salvas el planeta! Ya vale mil millones. No tiene ingresos, pero vale.",
+     note:"Schumpeter: la innovación es «destrucción creativa» al servicio de la ganancia. Max-Neef: un pseudo-satisfactor promete cubrir una necesidad y no la cubre."}
+   ]},
+ { title:"La deuda es bella", sign:["CREDITO","FACIL 0%"],
+   intro:"La gente no tiene plata porque bajamos los salarios. La solución es obvia: ¡prestarles plata! Beautiful. Nadie sabe más de deudas que yo. Believe me.",
+   opts:[
+    {id:"credito",e:"💳",label:"Crédito barato para todos",d:[-10,-14,20,-10],
+     say:"¡Hipotecas sin cuota inicial! ¡Tarjetas de crédito para el perro! Todo sube y todo es riqueza... hasta que deja de subir. ¡Pum!",
+     note:"Minsky: en la bonanza se pasa de finanzas de cobertura a especulativas y luego Ponzi, que solo pagan si los precios siguen subiendo. La estabilidad es desestabilizadora."},
+    {id:"rescate",e:"🏦",label:"Rescatar a los bancos",d:[-8,-16,22,-16],
+     say:"Los bancos apostaron y perdieron. ¿Castigo? ¡No, premio! Socialismo para los bancos y mercado libre para ustedes. Muy justo.",
+     note:"El «momento Minsky»: estalla la burbuja y el Estado socializa las pérdidas. Las ganancias, en cambio, siguen siendo privadas."},
+    {id:"recortes",e:"✂️",label:"Recortar el gasto social",d:[-8,-24,20,-14],
+     say:"Cerramos guarderías y hospitales. ¿Y quién cuida a los niños y a los abuelos? Las mamás, gratis. ¡Eficiencia pura!",
+     note:"Fraser y Mezzadri: el capital depende del trabajo de cuidado no pagado que reproduce la vida. Los recortes descargan la crisis sobre ese trabajo, sobre todo de las mujeres."}
+   ]},
+ { title:"Reelección en el fin del mundo", sign:["REELECCION","MARTE 2.0"],
+   intro:"El planeta está en llamas, el mar se mete por la puerta y la economía... bueno. ¡Pero vienen elecciones! Prioridades, folks. Prioridades.",
+   opts:[
+    {id:"cheque",e:"💸",label:"Un cheque justo antes de votar",d:[-12,-10,20,-8],
+     say:"¡Un cheque con mi firma, justo antes de las elecciones! Después vienen la inflación y el ajuste. Pero eso es después, y después no vota.",
+     note:"Ciclo político oportunista (Nordhaus, 1975): el gobierno expande la economía antes de votar y ajusta después."},
+    {id:"culpar",e:"📢",label:"Culpar a los ambientalistas",d:[-14,-10,20,-8],
+     say:"¡El incendio lo empezaron los que abrazan árboles! Ellos, los inmigrantes y el viento. Mucho viento. Fake fire.",
+     note:"Ciclo partidista (Alesina): cada bando gobierna para su base. Aquí la base es el capital, gane quien gane."},
+    {id:"marte",e:"🚀",label:"Colonizar Marte",d:[-16,-10,24,-8],
+     say:"¿Se dañó el planeta? ¡Compramos otro! Marte no tiene aire, ni agua, ni gente que proteste. Perfecto para invertir.",
+     note:"El «arreglo espacial» de Harvey, pero literal: mover el problema a otro lugar sin cambiar la lógica que lo creó."}
+   ]}
+];
+const LOCK_MSGS=[
+ "🔒 Opción no disponible en esta economía.",
+ "🔒 Requiere cambiar el modo de producción. No incluido.",
+ "🔒 Error 404: alternativa no encontrada.",
+ "🔒 There Is No Alternative. Atte: M. Thatcher.",
+ "🔒 Ya vendimos este botón. ¡Gracias por su compra!"
+];
+const LOCK_LABELS=["Cambiar el sistema","Cambiar el sistema","Otra economía","Cambiar el sistema","Cambiar el menú"];
+const STATS=[
+ {k:"N",name:"Naturaleza",icon:"🌳",col:"#5be37a"},
+ {k:"T",name:"Trabajo",icon:"👷",col:"#5fb0ff"},
+ {k:"G",name:"Ganancia",icon:"💰",col:"#ffd23f"},
+ {k:"P",name:"Popularidad",icon:"📣",col:"#ff7ac8"}
+];
+
+/* ================= ESTADO ================= */
+const S={phase:"title",scene:-1,decay:0,decayTarget:0,props:[],choices:[],stats:{},freedom:100,
+  talking:false,poseSet:["idle"],t:0,final:false,finalT:0,sign:["MAKE PLANET","GREAT AGAIN"],lockN:0,plays:0};
+let store=null; try{store=window.localStorage}catch(e){}
+function sget(k){try{return store&&store.getItem(k)}catch(e){return null}}
+function sset(k,v){try{store&&store.setItem(k,v)}catch(e){}}
+S.plays=parseInt(sget("mpga_plays")||"0",10)||0;
+
+const $=s=>document.querySelector(s);
+const E={text:$("#text"),note:$("#note"),choices:$("#choices"),speaker:$("#speaker"),card:$("#card"),toast:$("#toast"),
+  freeVal:$("#freeVal"),freeFill:$("#freeFill"),dialog:$("#dialog"),end:$("#end"),bars:$("#bars")};
+
+/* ================= BARRAS ================= */
+const barEls={};
+STATS.forEach(s=>{
+  const d=document.createElement("div"); d.className="bar";
+  d.innerHTML=`<div class="top"><span>${s.icon} ${s.name}</span><span class="v">0</span></div><div class="track"><div class="fill" style="background:${s.col}"></div></div>`;
+  E.bars.appendChild(d); barEls[s.k]=d;
+});
+function setStat(k,v,delta){
+  S.stats[k]=v; const el=barEls[k];
+  el.querySelector(".fill").style.width=Math.max(0,Math.min(100,v))+"%";
+  el.querySelector(".v").textContent=v>100?(v>=999?"∞":v+"%"):Math.max(0,Math.round(v))+"%";
+  el.classList.toggle("low",k!=="G"&&v<=20);
+  el.classList.toggle("over",k==="G"&&v>100);
+  if(delta){
+    const p=document.createElement("span"); p.className="delta";
+    p.textContent=(delta>0?"+":"")+delta; p.style.color=delta>0?"#ffd23f":"#ff4d5e";
+    el.appendChild(p); setTimeout(()=>p.remove(),1400);
+  }
+}
+function resetStats(){setStat("N",100);setStat("T",100);setStat("G",10);setStat("P",80);setFree(100)}
+function setFree(v){S.freedom=v;E.freeVal.textContent=v+"%";E.freeFill.style.width=v+"%"}
+
+/* ================= AUDIO (WebAudio chiptune) ================= */
+let AC=null,master=null,muted=sget("mpga_muted")==="1",musicTimer=null,step=0,nextTime=0;
+const muteBtn=$("#mute");
+function updMute(){muteBtn.textContent=muted?"🔇":"🔊";if(master)master.gain.value=muted?0:0.5}
+updMute();
+muteBtn.onclick=()=>{muted=!muted;sset("mpga_muted",muted?"1":"0");initAudio();updMute()};
+function initAudio(){
+  if(AC){if(AC.state==="suspended")AC.resume();return}
+  try{AC=new(window.AudioContext||window.webkitAudioContext)();master=AC.createGain();master.connect(AC.destination);updMute()}catch(e){AC=null}
+}
+function tone(f,start,dur,type,vol,det){
+  if(!AC)return;
+  const o=AC.createOscillator(),g=AC.createGain();
+  o.type=type||"square";o.frequency.value=f;o.detune.value=det||0;
+  g.gain.setValueAtTime(vol||.06,start);g.gain.exponentialRampToValueAtTime(.0001,start+dur);
+  o.connect(g);g.connect(master);o.start(start);o.stop(start+dur+.03);
+}
+const MEL=[0,4,7,12,11,7,4,7,5,9,12,9,7,4,2,-1,0,4,7,12,14,12,11,9,7,5,4,2,0,null,0,null];
+const BASS=[0,5,7,0];
+function startMusic(){if(!AC||musicTimer)return;nextTime=AC.currentTime+.05;step=0;musicTimer=setInterval(sched,40)}
+function stopMusic(){clearInterval(musicTimer);musicTimer=null}
+function sched(){
+  const d=S.decay,st=60/(150-d*13)/2;
+  while(nextTime<AC.currentTime+.2){
+    let m=MEL[step%MEL.length];
+    if(m!==null){
+      if(d>2.2&&[4,9,11].includes(((m%12)+12)%12))m-=1; // se vuelve menor
+      tone(523.25*Math.pow(2,m/12),nextTime,st*.9,"square",.03,(Math.random()-.5)*d*28);
+    }
+    if(step%4===0)tone(130.81*Math.pow(2,BASS[Math.floor(step/8)%4]/12),nextTime,st*3.6,"triangle",.09);
+    if(d>3&&step%8===4)tone(60,nextTime,st,"sawtooth",.03);
+    nextTime+=st;step++;
+  }
+}
+function blip(){if(AC)tone(700+Math.random()*300,AC.currentTime,.03,"triangle",.025)}
+function cash(){if(!AC)return;const n=AC.currentTime;tone(1318.5,n,.09,"square",.05);tone(1760,n+.08,.25,"square",.05)}
+function buzz(){if(!AC)return;const n=AC.currentTime;tone(98,n,.35,"sawtooth",.08);tone(92,n+.05,.3,"sawtooth",.06)}
+function sadTrombone(){if(!AC)return;const n=AC.currentTime;[392,370,349,330].forEach((f,i)=>tone(f,n+i*.42,i<3?.4:1.3,"sawtooth",.07,i===3?-20:0))}
+
+/* ================= CANVAS ================= */
+const cv=$("#cv"),cx=cv.getContext("2d");const W=240,H=160,HOR=100;
+cx.imageSmoothingEnabled=false;
+function R(x,y,w,h,c){cx.fillStyle=c;cx.fillRect(Math.round(x),Math.round(y),Math.round(w),Math.round(h))}
+const hx=c=>[parseInt(c.slice(1,3),16),parseInt(c.slice(3,5),16),parseInt(c.slice(5,7),16)];
+const mix=(a,b,t)=>a.map((v,i)=>Math.round(v+(b[i]-v)*t));
+const css=a=>`rgb(${a[0]},${a[1]},${a[2]})`;
+function key(arr,d){const i=Math.max(0,Math.min(arr.length-2,Math.floor(d)));const t=Math.max(0,Math.min(1,d-i));return mix(hx(arr[i]),hx(arr[i+1]),t)}
+const PAL={
+  skyT:["#4fb4ff","#7ab6dc","#c2ae66","#cc7038","#741c28","#1a0710"],
+  skyB:["#c6ecff","#d8e6cc","#e8cf86","#f09a4c","#cc3c28","#5e1410"],
+  gr:["#46c24f","#5fae47","#8f9a3f","#7a6a3c","#5a4034","#2e211e"],
+  gr2:["#38a843","#4c9139","#767f33","#62552f","#47322a","#221815"],
+  mt:["#2f8a6a","#4d8a6a","#7a7a5a","#6a5048","#4a2a2a","#2a1414"],
+  cl:["#ffffff","#eeeeee","#c8c0a8","#8a7a6a","#4a3a3a","#201818"],
+  leaf:["#2e9e3a","#3f9636","#8a8a30","#7a5a28","#4a3020","#2a1a10"]
+};
+let seed=7;const rnd=()=>(seed=(seed*16807)%2147483647)/2147483647;
+const FLOWERS=Array.from({length:26},()=>[rnd()*W,HOR+4+rnd()*52,rnd()<.5?"#ff5e7e":"#ffe14d"]);
+const FLAMES=Array.from({length:22},()=>[rnd()*W,HOR+2+rnd()*40,rnd()*6]);
+
+/* fuente pixel 3x5 */
+const FONT={A:"010101111101101",B:"110101110101110",C:"011100100100011",D:"110101101101110",E:"111100110100111",F:"111100110100100",
+G:"011100101101011",H:"101101111101101",I:"111010010010111",J:"001001001101010",K:"101101110101101",L:"100100100100111",
+M:"101111111101101",N:"110101101101101",O:"010101101101010",P:"110101110100100",Q:"010101101110011",R:"110101110101101",
+S:"011100010001110",T:"111010010010010",U:"101101101101111",V:"101101101101010",W:"101101111111101",X:"101101010101101",
+Y:"101101010010010",Z:"111001010100111","0":"111101101101111","1":"010110010010111","2":"110001010100111","3":"110001010001110",
+"4":"101101111001001","5":"111100110001110","6":"011100111101111","7":"111001010010010","8":"111101111101111","9":"111101111001110",
+"$":"011110010011110","%":"101001010100101","!":"010010010000010",".":"000000000000010","-":"000000111000000",">":"100010001010100",
+"+":"000010111010000","?":"110001010000010","(":"010100100100010",")":"010001001001010"," ":"000000000000000"};
+function ptext(str,x,y,col,s){s=s||1;str=str.toUpperCase().normalize("NFD").replace(/[̀-ͯ]/g,"");
+  for(let i=0;i<str.length;i++){const g=FONT[str[i]];if(!g)continue;for(let k=0;k<15;k++)if(g[k]==="1")R(x+i*4*s+(k%3)*s,y+Math.floor(k/3)*s,s,s,col)}}
+const ptw=(str,s)=>(str.length*4-1)*(s||1);
+
+function circle(x,y,r,c){for(let dy=-r;dy<=r;dy++){const w=Math.floor(Math.sqrt(r*r-dy*dy));R(x-w,y+dy,w*2+1,1,c)}}
+
+/* Trump sprite (28 de ancho, escala 2) */
+const HEAD=[
+"........YYYYYYYYYYY.........",
+".....YYYYYYYYYYYYYYYYY......",
+"...YYYYYYYYYYYYYYYYYYYYYY...",
+"..YYYYYYYYYYYYYYYYYYYYYYYYY.",
+".yYYYYYYYYYYYYYYYYYYYYYYYYYY",
+".yyYYYYYYOOOOOOOOOOYYYYYYYy.",
+".yyYYOOOOOOOOOOOOOOOOOOOYyy.",
+"..yOOOOOOOOOOOOOOOOOOOOOOy..",
+"..OOOWWWWWWOOOOOOWWWWWWOOO..",
+"..OOWWWKKWWOOOOOOWWKKWWWOO..",
+"..OOOWWWWWWOOOOOOWWWWWWOOO..",
+".oOOOOOOOOOOOooOOOOOOOOOOOo.",
+".oOOOOOOOOOOOooOOOOOOOOOOOo.",
+".oOOOOOOOOOOooooOOOOOOOOOOo.",
+"..OOOOOOOOOOOOOOOOOOOOOOOO..",
+"..OOOOOOOOOOOOOOOOOOOOOOOO..",
+"..oOOOOOOOOOOOOOOOOOOOOOOo..",
+"...oOOOOOOOOOOOOOOOOOOOOo...",
+"....ooOOOOOOOOOOOOOOOOoo....",
+"......ooooOOOOOOOOoooo......"];
+const BODY=[
+".........SSSSRRSSSS.........",
+"......NNNNSSSRRSSSNNNN......",
+"....NNNNNNNSSRRRSSNNNNNNN...",
+"...NNNNNNNNNSRRRSNNNNNNNNN..",
+"...NNNNNNNNNNRRRRNNNNNNNNN..",
+"...NNNNNNNNNNRRRRNNNNNNNNN..",
+"...NNNNNNNNNNRRRRNNNNNNNNN..",
+"...NNNNNNNNNNNRRRNNNNNNNNN..",
+"...NNNNNNNNNNNRRRNNNNNNNNN..",
+"...NNNNNNNNNNNRRNNNNNNNNNN..",
+"...NNNNNNNNNNNRRNNNNNNNNN...",
+"....nnnnnnnnnnRRnnnnnnnnn...",
+"....nnnnnnnnn.RRnnnnnnnn....",
+".....nnnnnnn....nnnnnnn.....",
+".....nnnnnnn....nnnnnnn.....",
+"....KKKKKKKK....KKKKKKKK...."];
+const TP={Y:"#ffd23f",y:"#d9a400",O:"#ff8a1e",o:"#e0680a",W:"#ffe6c4",K:"#141414",R:"#d1161b",N:"#1d2c5e",n:"#141f45",S:"#f4f4f4",P:"#ff4f6a"};
+const SC=2;
+function spr(rows,x,y){rows.forEach((r,j)=>{for(let i=0;i<r.length;i++){const c=TP[r[i]];if(c)R(x+i*SC,y+j*SC,SC,SC,c)}})}
+function sp(x,y,i,j,w,h,c){R(x+i*SC,y+j*SC,(w||1)*SC,(h||1)*SC,c)}
+function arm(x,y,sx,sy,ex,ey,hand){
+  const n=Math.max(Math.abs(ex-sx),Math.abs(ey-sy))||1;
+  for(let k=0;k<=n;k++){const ax=sx+(ex-sx)*k/n,ay=sy+(ey-sy)*k/n;R(x+(Math.round(ax)-1)*SC,y+(Math.round(ay)-1)*SC,3*SC,3*SC,TP.N)}
+  R(x+(ex-1)*SC,y+(ey-1)*SC,3*SC,SC,TP.S); // puño de la camisa
+  const hc=TP.O;
+  if(hand==="point"){sp(x,y,ex,ey-1,2,2,hc);sp(x,y,ex+2,ey-2,2,1,hc)}
+  else if(hand==="pinch"){sp(x,y,ex,ey-2,2,2,hc);sp(x,y,ex+1,ey-3,1,1,TP.o)}
+  else sp(x,y,ex,ey-1,2,2,hc); // manos diminutas
+}
+function drawTrump(t){
+  const x=150,y=84;const talking=S.talking;
+  let pose="idle";
+  if(talking||S.phase==="result"){pose=S.poseSet[Math.floor(t/650)%S.poseSet.length]}
+  else if(S.phase==="title")pose=Math.floor(t/1600)%3===2?"point":"idle";
+  const bob=talking?Math.round(Math.sin(t/90)):0;
+  const shake=S.final?Math.round(Math.sin(t/40)):0;
+  // sombra
+  cx.fillStyle="rgba(0,0,0,.35)";cx.fillRect(x+4,y+70,48,4);
+  // brazos detrás
+  const L=[4,22],Rt=[24,22];
+  const P={idle:[[2,31],[26,31]],point:[[2,31],[34,13]],brag:[[-4,12],[32,12]],shrug:[[-4,19],[32,19]],pinch:[[2,31],[30,16]]}[pose];
+  spr(BODY,x+shake,y+40);
+  arm(x+shake,y,L[0],L[1],P[0][0],P[0][1],"open");
+  arm(x+shake,y,Rt[0],Rt[1],P[1][0],P[1][1],pose==="point"?"point":pose==="pinch"?"pinch":"open");
+  const hy=y+bob;
+  spr(HEAD,x+shake,hy);
+  // cejas
+  const angry=S.final;
+  sp(x+shake,hy,5,7,6,1,TP.y);sp(x+shake,hy,17,7,6,1,TP.y);
+  if(angry){sp(x+shake,hy,9,6,2,1,TP.y);sp(x+shake,hy,17,6,2,1,TP.y)}
+  // parpadeo
+  if(Math.floor(t/120)%34===0){sp(x+shake,hy,5,9,6,1,TP.O);sp(x+shake,hy,17,9,6,1,TP.O)}
+  // boca
+  const open=talking&&Math.floor(t/110)%2===0;
+  if(open){sp(x+shake,hy,12,14,4,1,TP.P);sp(x+shake,hy,11,15,1,1,TP.P);sp(x+shake,hy,12,15,4,1,TP.K);sp(x+shake,hy,16,15,1,1,TP.P);sp(x+shake,hy,12,16,4,1,TP.P)}
+  else if(S.final){sp(x+shake,hy,11,16,6,1,TP.P);sp(x+shake,hy,10,17,1,1,TP.P);sp(x+shake,hy,17,17,1,1,TP.P)}
+  else{sp(x+shake,hy,11,15,6,1,TP.P);sp(x+shake,hy,17,14,1,1,TP.P)}
+  // sudor
+  if(S.decay>1.8){const k=(t/12)%24;R(x+shake+2,hy+18+k,2,3,"#8fd8ff");R(x+shake+54,hy+10+((k+11)%24),2,3,"#8fd8ff")}
+  // casco espacial
+  if(S.final){cx.globalAlpha=.25;circle(x+28,hy+20,32,"#bfefff");cx.globalAlpha=1;
+    cx.strokeStyle="#dff7ff";cx.lineWidth=2;cx.beginPath();cx.arc(x+28,hy+20,32,0,Math.PI*2);cx.stroke();R(x+18,hy+2,6,3,"#ffffff")}
+}
+
+function tree(x,y,d,glitch,t){
+  if(glitch){const h=(t/8+x*3)%360;cx.fillStyle=`hsl(${h},90%,60%)`;cx.fillRect(x-6,y-18,12,12);
+    cx.fillStyle=`hsl(${(h+180)%360},90%,55%)`;cx.fillRect(x-3,y-15,6,6);R(x-1,y-6,2,6,"#555");ptext("NFT",x-5,y-26,"#fff");return}
+  R(x-1,y-7,3,7,"#6b3e1f");const c=css(key(PAL.leaf,d));
+  circle(x,y-13,6,c);circle(x-4,y-10,4,c);circle(x+4,y-10,4,c);R(x-2,y-17,2,2,"rgba(255,255,255,.25)");
+}
+function stump(x,y,d){if(d>3.6){R(x-1,y-6,2,6,"#1a1210");R(x-3,y-4,2,1,"#1a1210")}else R(x-2,y-3,5,3,"#7a4a26")}
+function factory(x,t,k){
+  R(x,HOR-14,18,14,"#5a5a66");R(x,HOR-17,6,3,"#5a5a66");R(x+6,HOR-16,6,2,"#5a5a66");R(x+12,HOR-15,6,1,"#5a5a66");
+  R(x+3,HOR-9,3,3,"#ffd23f");R(x+9,HOR-9,3,3,"#ffd23f");R(x+12,HOR-30,4,16,"#44444c");R(x+12,HOR-30,4,2,"#b3261e");
+  for(let p=0;p<6;p++){const ph=((t/2600)+p/6+k*.13)%1;const r=2+ph*6;cx.globalAlpha=(1-ph)*.75;
+    circle(x+14+ph*22+Math.sin(ph*9+k)*3,HOR-32-ph*52,Math.round(r),S.decay>3?"#2a2228":"#8a8a90");}
+  cx.globalAlpha=1;
+}
+function flame(x,y,t,ph){const f=Math.sin(t/80+ph*5)*2;R(x-3,y-6-f,6,6+f,"#d1161b");R(x-2,y-9-f,4,6,"#ff8a1e");R(x-1,y-11-f,2,5,"#ffd23f")}
+
+/* Utilería que dejan tus decisiones */
+function drawProps(t,d){
+  const has=id=>S.props.includes(id);
+  if(has("recortes")){R(98,HOR-18,24,18,"#d8d8d8");R(107,HOR-16,6,6,"#d1161b");R(109,HOR-18,2,10,"#d1161b");R(105,HOR-14,10,2,"#d1161b");
+    R(102,HOR-7,16,7,"#555");ptext("CERRADO",96,HOR-25,"#ff4d5e");}
+  if(has("rescate")){R(124,HOR-22,26,22,"#cfc6a8");for(let i=0;i<4;i++)R(126+i*6,HOR-16,3,14,"#a89f80");
+    R(122,HOR-24,30,3,"#a89f80");R(128,HOR-28,18,4,"#a89f80");ptext("BANCO",127,HOR-34,"#ffd23f");
+    const by=HOR-40+Math.sin(t/300)*2;circle(137,by,5,"#ffffff");circle(137,by,3,"#d1161b");circle(137,by,1,"#8ac");}
+  if(has("parque")){for(let i=0;i<9;i++){R(76+i*6,HOR+2,2,10,"#a0632a")}R(76,HOR+5,50,2,"#a0632a");
+    R(78,HOR-12,16,14,"#ffe6c4");R(76,HOR-15,20,4,"#d1161b");R(82,HOR-8,8,6,"#222");ptext("$",84,HOR-7,"#ffd23f");}
+  if(has("soya")){for(let y=HOR+1;y<HOR+20;y+=3)R(0,y,W,2,y%2?"#c9cf3f":"#a9ae2e");}
+  if(has("marte")||S.final){
+    let ry=HOR-34;if(S.final){const e=(t-S.finalT)/1000;if(e>2.5)ry-=Math.pow(e-2.5,2)*14}
+    R(112,HOR-4,22,4,"#555");
+    if(ry>-40){R(118,ry,10,26,"#eeeeee");R(120,ry-6,6,6,"#eeeeee");R(122,ry-9,2,3,"#eeeeee");R(116,ry+18,2,8,"#d1161b");R(128,ry+18,2,8,"#d1161b");
+      circle(123,ry+8,2,"#5fb0ff");ptext("MAGA",116,ry+14,"#d1161b");
+      if(S.final&&(t-S.finalT)>2000){flame(123,ry+36,t,1);flame(120,ry+34,t,2);flame(126,ry+34,t,3)}}
+  }
+  if(has("bonos")){for(let i=0;i<3;i++){const fx=84+i*22,fy=30+Math.sin(t/500+i*2)*5+i*6;R(fx,fy,18,12,"#fffbe8");R(fx,fy,18,1,"#999");
+    ptext("CO2",fx+2,fy+2,"#2a7a2a");R(fx+13,fy+7,2,2,"#2a9a2a");R(fx+15,fy+5,2,2,"#2a9a2a")}}
+  if(has("startup")){const ux=96+Math.sin(t/700)*10,uy=14+Math.sin(t/400)*3;R(ux,uy,20,10,"#ff8ad8");R(ux+16,uy-4,6,6,"#ff8ad8");
+    R(ux+21,uy-8,1,4,"#ffd23f");R(ux+2,uy+10,2,4,"#ff8ad8");R(ux+14,uy+10,2,4,"#ff8ad8");R(ux-3,uy+1,3,6,"#9be7ff");ptext("$1B",ux+3,uy+3,"#fff");
+    R(ux+10,uy+14,1,20,"#ccc");}
+  if(has("cheque")){R(8,8,64,22,"#e8ffe0");R(8,8,64,2,"#5be37a");ptext("PAGUESE A:",11,12,"#2a5a2a");ptext("VOTANTES $$$",11,20,"#2a5a2a");
+    R(54,25,14,1,"#1d2c5e");}
+  if(has("salarios")){for(let i=0;i<4;i++){const wx=20+i*12,wy=134;R(wx,wy,4,8,"#8a8a96");R(wx,wy-4,4,4,"#e0b090");R(wx-1,wy-5,6,2,"#ffd23f");R(wx,wy+8,1,3,"#555");R(wx+3,wy+8,1,3,"#555")}
+    ptext("SALARIO -50%",10,148,"#ff4d5e");}
+  if(has("robots")){for(let i=0;i<3;i++){const rx=(t/40+i*46)%170-20,ry=122,st=Math.floor(t/200+i)%2;
+    R(rx,ry,8,9,"#b8c0cc");R(rx+1,ry-6,6,6,"#b8c0cc");R(rx+2,ry-4,2,2,Math.floor(t/300)%2?"#ff4d5e":"#600");R(rx+4,ry-9,1,3,"#888");
+    R(rx+1,ry+9,2,3+st,"#777");R(rx+5,ry+9,2,4-st,"#777")}}
+  if(has("barco")){const bx=W-((t/25)%320);R(bx,136,26,12,"#e9e2d0");R(bx+26,140,8,8,"#d1161b");R(bx+28,141,4,3,"#9be7ff");
+    circle(bx+6,149,3,"#222");circle(bx+28,149,3,"#222");ptext("BYE",bx+6,139,"#1d2c5e")}
+  if(has("autos")){const cols=["#5fb0ff","#ff7ac8","#5be37a","#ffd23f","#ff8a1e","#b8c0cc"];
+    for(let i=0;i<6;i++){const ax=4+i*22+(Math.floor(t/400)%2&&i%2?1:0);R(ax,140,18,6,cols[i]);R(ax+4,136,10,4,cols[i]);R(ax+5,137,3,2,"#9be7ff");
+      circle(ax+4,147,2,"#222");circle(ax+14,147,2,"#222");}ptext("LITIO",60,113,"#d8d8d8");R(56,120,30,4,"#3a3a40");}
+  if(has("culpar")){for(let i=0;i<3;i++){const sx=14+i*20,sy=114+Math.round(Math.sin(t/200+i)*2);R(sx+5,sy+10,2,14,"#7a4a26");R(sx,sy,14,10,"#fff");ptext("FAKE",sx,sy+3,"#d1161b")}}
+  if(has("credito")||S.final){for(let i=0;i<16;i++){const fx=(i*37)%W,fy=((t/14)+i*53)%(H+20)-10;ptext("$",fx,fy,i%2?"#5be37a":"#2fb84a")}}
+}
+
+function draw(t){
+  const d=S.decay;
+  // cielo
+  const top=key(PAL.skyT,d),bot=key(PAL.skyB,d);
+  for(let y=0;y<HOR;y+=4)R(0,y,W,4,css(mix(top,bot,y/HOR)));
+  // sol
+  if(d<2.6){const sx=204,sy=26;circle(sx,sy,10,css(key(["#ffe14d","#ffd84a","#f0c040"],Math.min(d,1.99))));
+    if(d<1.2){R(sx-4,sy-3,2,3,"#8a5a00");R(sx+3,sy-3,2,3,"#8a5a00");R(sx-4,sy+3,9,1,"#8a5a00");R(sx-5,sy+2,1,1,"#8a5a00");R(sx+5,sy+2,1,1,"#8a5a00")}
+    if(d<1.5)for(let a=0;a<8;a++){const an=a*Math.PI/4+t/2000;R(sx+Math.cos(an)*14-1,sy+Math.sin(an)*14-1,2,2,"#ffe14d")}}
+  else{const r=Math.round(10+(d-2.6)*9);circle(204,30,r,d>4?"#ff3a1e":"#ff6a2a");cx.globalAlpha=.3;circle(204,30,r+4,"#ff3a1e");cx.globalAlpha=1}
+  // nubes
+  const cc=css(key(PAL.cl,d));
+  for(let i=0;i<4;i++){const x=((t/(90+i*30))+i*70)%(W+60)-40,y=12+i*9;R(x,y,24,6,cc);R(x+5,y-4,12,4,cc);R(x+3,y+6,18,2,cc)}
+  // montañas
+  const mc=css(key(PAL.mt,d));
+  [[40,62],[95,70],[150,58],[230,66]].forEach(([px,top])=>{for(let y=top;y<HOR;y++){const hw=(y-top)*1.3;R(px-hw,y,hw*2,1,mc)}
+    if(d<1.4)for(let y=top;y<top+5;y++){const hw=(y-top)*1.3;R(px-hw,y,hw*2,1,"#ffffff")}});
+  // suelo
+  R(0,HOR,W,H-HOR,css(key(PAL.gr,d)));
+  const g2=css(key(PAL.gr2,d));for(let y=HOR+5;y<H;y+=9)R(0,y,W,2,g2);
+  if(d<1.3)FLOWERS.forEach(([fx,fy,c])=>{R(fx,fy,2,2,c)});
+  if(d>2.2)for(let i=0;i<6;i++){R(10+i*40,HOR+10+(i*13)%40,12+i%3*4,1,"#2a1a12")} // grietas
+  // pájaros
+  if(d<1.6)for(let i=0;i<3;i++){const bx=((t/30)+i*50)%(W+20)-10,by=40+i*6+Math.sin(t/200+i)*2,w=Math.floor(t/180+i)%2;
+    R(bx,by,2,1,"#222");R(bx+3,by,2,1,"#222");R(bx+2,by+(w?1:-1),1,1,"#222")}
+  // fábricas
+  const nf=Math.max(0,Math.min(3,Math.floor(d*1.25)));[192,210,226].slice(0,nf).forEach((fx,k)=>factory(fx-6,t,k));
+  // árboles
+  const TREES=[[14,101],[34,99],[58,102],[96,99],[112,102],[204,100],[226,98]];
+  const ORDER=[6,5,4,0,2,3,1];
+  let dead=Math.round(d*1.6);if(S.props.includes("soya"))dead+=2;
+  TREES.forEach((p,i)=>{const rank=ORDER.indexOf(i);
+    if(S.props.includes("nft")&&(i===2||i===3)&&rank>=Math.max(0,dead-2)){tree(p[0],p[1],d,true,t);return}
+    if(rank>=dead)tree(p[0],p[1],d,false,t);else stump(p[0],p[1],d)});
+  // valla
+  R(10,78,2,22,"#6b5a40");R(64,78,2,22,"#6b5a40");R(4,60,68,22,"#1d1d1d");R(5,61,66,20,d>3.5?"#8a8070":"#f6f0e0");
+  const s1=S.sign[0]||"",s2=S.sign[1]||"";ptext(s1,38-ptw(s1)/2,64,"#b3261e");ptext(s2,38-ptw(s2)/2,73,"#1d2c5e");
+  if(d>3){R(40,61,1,8,"#333");R(41,68,1,6,"#333");R(42,73,1,8,"#333")}
+  drawProps(t,d);
+  // fuego
+  if(d>2.6){const n=Math.min(FLAMES.length,Math.floor((d-2.6)*8));for(let i=0;i<n;i++)flame(FLAMES[i][0],FLAMES[i][1],t,FLAMES[i][2])}
+  drawTrump(t);
+  // mar que sube
+  if(d>3.3){const h=(d-3.3)*18,top=H-h;cx.globalAlpha=.72;
+    for(let x=0;x<W;x+=4){const wv=Math.round(Math.sin(x/12+t/400)*1.5);R(x,top+wv,4,h+4,"#1f5f8f");R(x,top+wv,4,1,"#8fd8ff")}
+    cx.globalAlpha=1;for(let i=0;i<4;i++){const bx=(i*61+t/60)%W;R(bx,top+3,3,2,i%2?"#ff7ac8":"#ffffff")}}
+  // smog
+  const sm=Math.max(0,d-.8)*.075;if(sm>0){cx.fillStyle=`rgba(120,80,30,${sm})`;cx.fillRect(0,0,W,H)}
+  if(S.final&&Math.floor(t/400)%2){cx.fillStyle="rgba(255,0,0,.12)";cx.fillRect(0,0,W,H)}
+}
+function loop(now){S.t=now;S.decay+=(S.decayTarget-S.decay)*.018;draw(now);requestAnimationFrame(loop)}
+
+/* ================= DIÁLOGO ================= */
+let tw=null;
+function type(str,done){
+  finishType(true);S.talking=true;E.text.textContent="";
+  tw={str,done,i:0,timer:0};
+  const stepF=()=>{if(!tw)return;tw.i+=2;E.text.textContent=str.slice(0,tw.i);if(tw.i%8===0)blip();
+    if(tw.i>=str.length)finishType();else tw.timer=setTimeout(stepF,24)};
+  stepF();
+}
+function finishType(silent){if(!tw)return;clearTimeout(tw.timer);E.text.textContent=tw.str;const d=tw.done;tw=null;S.talking=false;if(!silent&&d)d()}
+E.dialog.addEventListener("click",e=>{if(tw&&!e.target.closest("button"))finishType()});
+function clearChoices(){E.choices.innerHTML="";E.choices.className=""}
+function button(html,cls,fn){const b=document.createElement("button");b.className="opt "+(cls||"");b.innerHTML=html;b.onclick=fn;E.choices.appendChild(b);return b}
+function addContinue(label,fn){clearChoices();E.choices.className="one";const b=button(label,"go",fn);setTimeout(()=>b.focus({preventScroll:true}),50)}
+let cardTimer=0;
+function showCard(k,h,p,ms,cb,cls){clearTimeout(cardTimer);E.card.className="on "+(cls||"");E.card.querySelector(".k").textContent=k;
+  E.card.querySelector("h2").textContent=h;E.card.querySelector("p").textContent=p||"";
+  if(ms)cardTimer=setTimeout(()=>{E.card.className="";cb&&cb()},ms)}
+let toastTimer=0;
+function toast(msg){E.toast.textContent=msg;E.toast.classList.add("on");clearTimeout(toastTimer);toastTimer=setTimeout(()=>E.toast.classList.remove("on"),2300)}
+
+/* ================= FLUJO ================= */
+function titleScreen(){
+  S.phase="title";E.speaker.textContent="PREGUNTA";
+  showCard("ECONOMÍA POLÍTICA I · UNAL","MAKE PLANET GREAT AGAIN","Un juego de decisiones sobre el fin del mundo",0);
+  E.text.textContent="«¿Qué pasa si el sistema capitalista colapsa o llega a su límite?»";
+  E.note.textContent="Tú decides cómo «salvar» la economía. 5 decisiones, menos de 3 minutos. ¿Qué podría salir mal?";
+  addContinue("▶ JUGAR",startGame);
+}
+function startGame(){
+  initAudio();startMusic();E.end.hidden=true;
+  S.plays++;sset("mpga_plays",String(S.plays));
+  Object.assign(S,{props:[],choices:[],final:false,decayTarget:0,lockN:0});S.decay=Math.min(S.decay,.3);
+  resetStats();E.speaker.textContent="TRUMP";goScene(0);
+}
+function goScene(i){
+  const sc=SCENES[i];S.scene=i;S.phase="card";S.decayTarget=i;S.sign=sc.sign;
+  S.poseSet=["point","brag","shrug","pinch"];
+  clearChoices();E.note.textContent="";E.text.textContent="";
+  let intro=sc.intro;
+  if(i===0&&S.plays>1)intro="¡Otra vez! Me encanta, esta vez seguro funciona. "+intro;
+  showCard(`ESCENA ${i+1} DE 5`,sc.title,"",1700,()=>{S.phase="intro";type(intro,()=>showOptions(i))});
+}
+function showOptions(i){
+  const sc=SCENES[i];S.phase="choose";clearChoices();
+  sc.opts.forEach((o,k)=>button(`<span class="n">${k+1}</span><span class="e">${o.e}</span><span>${o.label}</span>`,"",()=>choose(i,k)));
+  const lb=button(`<span class="n">🔒</span><span>${LOCK_LABELS[i]}</span>`,"locked",()=>locked(lb));
+  setTimeout(()=>{try{E.choices.scrollIntoView({block:"nearest",behavior:"smooth"})}catch(e){}},60);
+}
+function locked(b){buzz();b.classList.remove("shake");void b.offsetWidth;b.classList.add("shake");toast(LOCK_MSGS[S.lockN++%LOCK_MSGS.length])}
+function choose(i,k){
+  if(S.phase!=="choose")return;S.phase="result";
+  const o=SCENES[i].opts[k];S.choices.push(k);S.props.push(o.id);
+  const btns=[...E.choices.children];
+  btns.forEach((b,j)=>{b.disabled=true;b.classList.add(j===k||(i===4&&j<3)?"picked":"faded")});
+  if(i===4)toast("¡Las tres opciones eran el mismo botón!");
+  cash();
+  ["N","T","G","P"].forEach((key,j)=>{const nv=Math.max(0,S.stats[key]+o.d[j]);setStat(key,nv,o.d[j])});
+  setFree(Math.max(0,100-20*(i+1)));
+  S.decayTarget=i+.6;S.poseSet=["brag","point","pinch","shrug"];
+  setTimeout(()=>{clearChoices();type(o.say,()=>{E.note.textContent="📚 "+o.note;
+    addContinue(i<4?"Continuar ▶":"¿Y ahora qué? ▶",()=>i<4?goScene(i+1):finale())})},500);
+}
+function finale(){
+  S.phase="finale";S.final=true;S.finalT=S.t;S.decayTarget=5;S.sign=["GAME","OVER"];
+  S.poseSet=["brag","shrug","point"];
+  clearChoices();E.note.textContent="";stopMusic();sadTrombone();
+  setStat("N",0,-S.stats.N);setStat("T",0,-S.stats.T);setStat("P",0,-S.stats.P);setStat("G",999,999-S.stats.G);setFree(0);
+  showCard("FIN DE LA PARTIDA","GAME OVER","Acumulación infinita en un planeta finito.",0,null,"go");
+  setTimeout(()=>{E.card.className="";},3200);
+  type("¡Récord histórico de ganancias! El más grande de la historia. Lástima que ya no queda nadie para comprar nada, ni planeta donde gastarlo. Bueno, ¡me voy a Marte! ¿Quién viene? ...¿Hola?",
+    ()=>addContinue("Ver qué pasó ▶",showEnd));
+}
+function showEnd(){
+  const route=$("#route");route.innerHTML="";
+  S.choices.forEach((k,i)=>{const o=SCENES[i].opts[k];const li=document.createElement("li");li.textContent=`${i+1}. ${o.e} ${o.label}`;route.appendChild(li)});
+  E.end.hidden=false;E.end.scrollTop=0;drawGraph();
+  setTimeout(()=>$("#again").focus({preventScroll:true}),100);
+}
+function drawGraph(){
+  const g=$("#graph").getContext("2d"),GW=560,GH=250;
+  g.fillStyle="#0b0712";g.fillRect(0,0,GW,GH);
+  const xs=[50,145,240,335,430],ys=[70,135,200],sk=[515,135];
+  const heads=["EDÉN","GANANCIA","VERDE™","DEUDA","ELECCIÓN"];
+  g.lineCap="round";
+  g.strokeStyle="rgba(255,255,255,.16)";g.lineWidth=2;
+  for(let c=0;c<5;c++)for(let a=0;a<3;a++){const tx=c<4?ys:[sk[1]];tx.forEach(by=>{g.beginPath();g.moveTo(xs[c],ys[a]);g.lineTo(c<4?xs[c+1]:sk[0],by);g.stroke()})}
+  g.strokeStyle="#ffd23f";g.lineWidth=5;g.beginPath();
+  S.choices.forEach((k,c)=>{c?g.lineTo(xs[c],ys[k]):g.moveTo(xs[c],ys[k])});g.lineTo(sk[0],sk[1]);g.stroke();
+  g.textAlign="center";g.textBaseline="middle";
+  for(let c=0;c<5;c++){g.fillStyle="#b9aed0";g.font="bold 13px Courier New, monospace";g.fillText(heads[c],xs[c],28);
+    for(let a=0;a<3;a++){const on=S.choices[c]===a;g.fillStyle=on?"#ffd23f":"#2a2046";g.fillRect(xs[c]-17,ys[a]-17,34,34);
+      g.strokeStyle=on?"#fff":"#5a4f72";g.lineWidth=2;g.strokeRect(xs[c]-17,ys[a]-17,34,34);
+      g.font="20px serif";g.fillText(SCENES[c].opts[a].e,xs[c],ys[a]+1)}}
+  g.font="46px serif";g.fillText("💀",sk[0],sk[1]);g.fillStyle="#ff4d5e";g.font="bold 13px Courier New, monospace";g.fillText("COLAPSO",sk[0],sk[1]+40);
+}
+$("#again").onclick=()=>{E.end.hidden=true;startGame()};
+document.addEventListener("keydown",e=>{
+  if(!E.end.hidden)return;
+  if(tw&&(e.key===" "||e.key==="Enter")){e.preventDefault();finishType();return}
+  const n=parseInt(e.key,10);
+  if(S.phase==="choose"&&n>=1&&n<=4){const b=E.choices.children[n-1];if(b)b.click()}
+});
+
+resetStats();titleScreen();requestAnimationFrame(loop);
+</script>
+</body>
+</html>
